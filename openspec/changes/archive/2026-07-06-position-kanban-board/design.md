@@ -1,11 +1,16 @@
 ## Context
 
-`Positions.tsx` renders a static, hardcoded `mockPositions` list with a "Ver proceso" button that currently does nothing. `App.tsx` is still CRA boilerplate — no router is mounted, though `react-router-dom@6.23.1` is already a listed dependency. The backend already exposes everything this page needs:
-- `GET /positions/:id/interviewFlow` → `{ positionName, interviewFlow: { interviewSteps: [{id, name, orderIndex, ...}] } }` (`backend/src/application/services/positionService.ts:36`)
-- `GET /positions/:id/candidates` → `[{ id, applicationId, fullName, currentInterviewStep, averageScore }]` (`positionService.ts:12`) — `applicationId` is present, so no backend follow-up is needed.
+`Positions.tsx` renders a static, hardcoded `mockPositions` list with a "Ver proceso" button that currently does nothing. `App.tsx` (a dead, never-bundled CRA boilerplate file — see "Apply-time corrections" below) suggested no router existed; the real entry `App.js` already had one. The backend already exposes everything this page needs, though the actual URLs and response shape differ from what the ticket describes (confirmed by curl against the running backend during apply — see below):
+- `GET /position/:id/interviewflow` (singular `position`, lowercase `interviewflow` — **not** `/positions/:id/interviewFlow`) → `{ interviewFlow: { positionName, interviewFlow: { interviewSteps: [{id, name, orderIndex, ...}] } } }`, i.e. **double-wrapped**: `positionController.ts:22` does `res.json({ interviewFlow })` around a service result that's already named `interviewFlow` (`backend/src/application/services/positionService.ts:36`). `positionService.js` unwraps this.
+- `GET /position/:id/candidates` (singular `position` — **not** `/positions/:id/candidates`) → `[{ id, applicationId, fullName, currentInterviewStep, averageScore }]` (`positionService.ts:12`) — `applicationId` is present, so no backend follow-up is needed.
 - `PUT /candidates/:id` with body `{ applicationId, currentInterviewStep }` (`candidateController.ts:34`, `candidateRoutes.ts:22`) — this is the real route; the ticket text referencing `PUT /candidates/:id/stage` with `new_interview_step` does not exist in the codebase and must not be used.
 
 No drag-and-drop library is installed. `docs/frontend-standards.md:70` documents "React Beautiful DND 13.1.1" but it was never added to `package.json`, and the project is unmaintained since 2022.
+
+### Apply-time corrections (discovered during implementation, not caught at design time)
+- **`App.js` vs `App.tsx`**: `frontend/src/App.js` already existed (initial commit) with a working `BrowserRouter`/`Routes` wired to real components (`/`, `/add-candidate`, `/positions`). `App.tsx` was dead code — CRA/webpack resolves `.js` before `.tsx` (`react-scripts/config/paths.js:34-46`), so `import App from './App'` always resolved to `App.js`, never `App.tsx`. The route for this change was added to the real `App.js`; `App.tsx` was deleted.
+- **Position endpoint paths & response shape**: see above — confirmed via curl during the mandatory endpoint-verification step, not caught during design because the design phase verified controller/service *logic* but not the actual mounted route path (`backend/src/index.ts:47`: `app.use('/position', positionRoutes)`) or the exact response wrapping.
+- **Missing dependencies**: `axios` was imported by the pre-existing `candidateService.js` but was never installed (`npm install axios` run during apply) — a latent break unrelated to this change's scope, needed for any service-layer test/usage to work at all. `frontend/package.json`'s `test` script also referenced a `jest.config.js` that never existed in git history; added it (with `babel.config.js`, `setupTests.ts`) so `npm test` works at all.
 
 ## Goals / Non-Goals
 

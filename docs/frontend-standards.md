@@ -67,7 +67,7 @@ This document outlines the best practices, conventions, and standards used in th
 
 ### State Management & Data Flow
 - **React Hooks**: useState, useEffect for local state management
-- **React Beautiful DND 13.1.1**: Drag and drop functionality
+- **@hello-pangea/dnd 18.0.1**: Drag and drop functionality (actively maintained fork of React Beautiful DND, same API)
 - **Axios**: HTTP client for API communication
 
 ### Testing Framework
@@ -90,7 +90,7 @@ frontend/
 │   ├── services/         # API service layer
 │   ├── pages/           # Page components (future organization)
 │   ├── assets/          # Images, fonts, static resources
-│   ├── App.js           # Main application component
+│   ├── App.js           # Main application component (routing lives here; see note below)
 │   ├── index.tsx        # Application entry point
 │   └── index.css        # Global styles
 ├── cypress/
@@ -99,6 +99,8 @@ frontend/
 ├── tsconfig.json       # TypeScript configuration
 └── cypress.config.ts   # Cypress configuration
 ```
+
+> **Note**: `App.js` (not `App.tsx`) is the real, bundled entry component — CRA/webpack resolves `.js` before `.tsx` for same-named files (`react-scripts/config/paths.js`). Do not create a parallel `App.tsx`; it would silently never be used. Add routes/providers to `App.js` directly, or migrate it to `App.tsx` and delete `App.js` in the same change.
 
 ## Coding Standards
 
